@@ -49,6 +49,13 @@ function sense(icon: GroundingStep['icon'], count: keyof typeof countWords): Gro
   }
 }
 
+const feelSupport: GroundingStep = {
+  icon: 'hand',
+  label: senses.hand.label,
+  title: 'Feel what supports you.',
+  example: 'Notice where your feet meet the floor or how the chair supports you.',
+}
+
 export const grounding = {
   full: {
     label: '5-4-3-2-1 senses',
@@ -70,12 +77,7 @@ export const grounding = {
     label: 'Orient to the room',
     detail: 'Notice your surroundings without counting',
     steps: [
-      {
-        icon: 'hand',
-        label: senses.hand.label,
-        title: 'Feel what supports you.',
-        example: 'Notice where your feet meet the floor or how the chair supports you.',
-      },
+      feelSupport,
       {
         icon: 'eye',
         label: senses.eye.label,
@@ -87,6 +89,25 @@ export const grounding = {
         label: senses.hear.label,
         title: 'Listen near and far.',
         example: 'Maybe the hum of a fan nearby or a car passing outside.',
+      },
+    ],
+  },
+  touch: {
+    label: 'Touch grounding',
+    detail: 'Three prompts you can follow with your eyes closed',
+    steps: [
+      feelSupport,
+      {
+        icon: 'hand',
+        label: senses.hand.label,
+        title: 'Notice a texture.',
+        example: 'Feel the fabric of your clothes or a surface within easy reach.',
+      },
+      {
+        icon: 'hand',
+        label: senses.hand.label,
+        title: 'Notice something warm or cool.',
+        example: 'Feel the air on your hands or the temperature of your sleeve.',
       },
     ],
   },

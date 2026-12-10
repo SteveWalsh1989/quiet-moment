@@ -13,7 +13,9 @@ Quiet Moment offers guided breathing, sensory grounding, and simple distractions
 
 1. Choose **Guided reset** and tap **Start** in the centre of the circle. The default session starts with a short countdown and about a minute of guided breathing.
 2. Follow the cues in the circle. Tap the circle or **Pause** to take a break. Choose **Resume** to continue or **Reset** to go back to the start.
-3. Grounding opens automatically when breathing ends. Choose **Grounding** in the player header to move on sooner.
+3. Grounding opens automatically when breathing ends. Choose **Skip to grounding** to move on sooner.
+
+Choose **Three breaths** for a short breathing session at your selected pace. It keeps your saved session length for next time.
 
 ![Guided reset in Ocean blue with the Start circle and both stages visible](docs/screenshots/desktop-quick-reset.jpg)
 
@@ -27,6 +29,8 @@ Use the top navigation to open an exercise directly.
 | Follow the circle as it expands and contracts. The ring shows your progress through each breath. | Use one sense at a time. **Change exercise** offers 5-4-3-2-1, Quick 3-2-1, and Orient to the room. | Try a small task, such as finding round objects nearby. Each prompt includes examples.       |
 
 In Grounding, **Count one** and **Undo** help you keep track. Counting is optional. Choose **Next** at your own pace or use **Back** to return to your previous count. The final button is **Finish** in Grounding and **Start over** in Distraction.
+
+Choose **Touch grounding** under **Change exercise** for prompts you can follow with your eyes closed. Distraction starts with a texture prompt and also offers a recall prompt.
 
 ## Customise your session
 

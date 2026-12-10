@@ -1,7 +1,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { Preferences } from '../settings/sessionPreferences'
-import { getPaceRhythm, getPhase, roundSessionDuration } from './breathingTiming.ts'
-import type { BreathingPhaseName, BreathingPlan } from './breathingTiming'
+import { getPhase, getSessionPlan } from './breathingTiming.ts'
+import type { BreathingMode, BreathingPhaseName, BreathingSessionPlan } from './breathingTiming'
 
 export type BreathingState = 'ready' | 'running' | 'paused' | 'complete'
 
@@ -14,11 +14,13 @@ export function useBreathingSession(
 ) {
   const state = ref<BreathingState>('ready')
   const elapsed = ref(0)
-  const plan = ref<(BreathingPlan & { total: number }) | null>(null)
-  const rhythm = computed(() => plan.value ?? getPaceRhythm(preferences))
+  const plan = ref<BreathingSessionPlan | null>(null)
+  const readyPlan = computed(() => getSessionPlan(preferences))
+  const plannedDuration = computed(() => readyPlan.value.total - readyPlan.value.prep)
+  const rhythm = computed(() => plan.value ?? readyPlan.value)
   const phase = computed(() => plan.value && getPhase(elapsed.value, plan.value))
   const remaining = computed(() =>
-    plan.value ? Math.max(0, Math.ceil(plan.value.total - elapsed.value)) : preferences.duration,
+    plan.value ? Math.max(0, Math.ceil(plan.value.total - elapsed.value)) : readyPlan.value.total,
   )
   let frame = 0
   let startTime = 0
@@ -57,14 +59,8 @@ export function useBreathingSession(
     frame = requestAnimationFrame(update)
   }
 
-  function start() {
-    const activeRhythm = getPaceRhythm(preferences)
-    plan.value = {
-      ...activeRhythm,
-      prep: preferences.prep,
-      total:
-        preferences.prep + roundSessionDuration(preferences.duration, activeRhythm.cycleDuration),
-    }
+  function start(mode: BreathingMode = 'standard') {
+    plan.value = mode === 'standard' ? readyPlan.value : getSessionPlan(preferences, mode)
     cancelAnimationFrame(frame)
     onQuiet()
     elapsed.value = 0
@@ -108,5 +104,17 @@ export function useBreathingSession(
     document.removeEventListener('visibilitychange', pauseWhenHidden)
   })
 
-  return { state, plan, phase, rhythm, remaining, readElapsed, start, pause, resume, stop }
+  return {
+    state,
+    plan,
+    phase,
+    rhythm,
+    plannedDuration,
+    remaining,
+    readElapsed,
+    start,
+    pause,
+    resume,
+    stop,
+  }
 }

@@ -8,13 +8,13 @@ import { getRhythm } from '../src/features/breathing/breathingTiming.ts'
 import { useBreathingSession } from '../src/features/breathing/useBreathingSession.ts'
 import { defaultPreferences } from '../src/features/settings/sessionPreferences.ts'
 
-test('Velvet Tape is the default synced arrangement', () => {
+test('Velvet Tape is selected by default and sound starts muted', () => {
   assert.deepEqual(
     soundTracks.slice(0, 4).map(({ id }) => id),
     ['off', 'breath-tape', 'breath-lofi', 'breath-afterglow'],
   )
   assert.equal(defaultPreferences.sound, 'breath-tape')
-  assert.equal(defaultPreferences.soundEnabled, true)
+  assert.equal(defaultPreferences.soundEnabled, false)
 })
 
 for (const arrangement of breathingArrangements) {

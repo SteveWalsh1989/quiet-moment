@@ -46,9 +46,9 @@ export const defaultPreferences: Readonly<Preferences> = {
   voiceVolume: 65,
   sound: defaultSound,
   breathingSound: defaultSound,
-  soundEnabled: true,
+  soundEnabled: false,
   volume: 30,
-  motion: 'on',
+  motion: 'system',
   theme: 'system',
   colorTheme: 'purple',
   countdown: true,
@@ -121,9 +121,7 @@ export function normalizePreferences(input: unknown): Preferences {
     breathingSound,
     soundEnabled:
       savedSound !== 'off' &&
-      (typeof saved.soundEnabled === 'boolean'
-        ? saved.soundEnabled
-        : defaultPreferences.soundEnabled),
+      (typeof saved.soundEnabled === 'boolean' ? saved.soundEnabled : sound !== undefined),
     volume: boundedNumber(saved.volume, defaultPreferences.volume, preferenceLimits.volume),
     motion,
     theme:

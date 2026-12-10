@@ -104,6 +104,13 @@ export interface BreathingPlan extends BreathingRhythm {
   prep: number
 }
 
+export type BreathingMode = 'standard' | 'three-breaths'
+
+export interface BreathingSessionPlan extends BreathingPlan {
+  mode: BreathingMode
+  total: number
+}
+
 export interface BreathingPhase {
   name: BreathingPhaseName
   cycle: number
@@ -118,6 +125,13 @@ export function roundSessionDuration(duration: number, cycleDuration: number): n
 
 export function formatTime(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+export function formatDuration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  const remainder = seconds % 60
+  if (!minutes) return `${seconds} sec`
+  return remainder ? `${minutes} min ${remainder} sec` : `${minutes} min`
 }
 
 export function getRhythm(timing: BreathingTiming): BreathingRhythm {
@@ -137,6 +151,18 @@ export function getRhythm(timing: BreathingTiming): BreathingRhythm {
 export function getPaceRhythm(preferences: Pick<Preferences, 'pace'> & BreathingTiming) {
   const preset = paces.find(({ id }) => id === preferences.pace)
   return getRhythm(preset && 'timing' in preset ? preset.timing : preferences)
+}
+
+export function getSessionPlan(
+  preferences: Readonly<Preferences>,
+  mode: BreathingMode = 'standard',
+): BreathingSessionPlan {
+  const rhythm = getPaceRhythm(preferences)
+  const duration =
+    mode === 'three-breaths'
+      ? 3 * rhythm.cycleDuration
+      : roundSessionDuration(preferences.duration, rhythm.cycleDuration)
+  return { ...rhythm, mode, prep: preferences.prep, total: preferences.prep + duration }
 }
 
 export function getPhase(elapsed: number, plan: BreathingPlan): BreathingPhase {

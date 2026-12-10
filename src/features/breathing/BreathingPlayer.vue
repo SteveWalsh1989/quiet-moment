@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, useId } from 'vue'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { guidedResetLabel } from '../../app/exerciseViews'
-import { breathingCues } from './breathingTiming'
+import { breathingCues, formatDuration } from './breathingTiming'
 import type { BreathingPhase, BreathingRhythm } from './breathingTiming'
 import type { BreathingState } from './useBreathingSession'
 
@@ -14,13 +14,19 @@ const props = defineProps<{
   rhythm: BreathingRhythm
   motionEnabled: boolean
   countdown: boolean
+  plannedDuration: number
+  prep: number
 }>()
 const emit = defineEmits<{
   start: []
+  startThreeBreaths: []
   pause: []
   resume: []
   stop: []
+  skipToGrounding: []
 }>()
+const planId = useId()
+const orb = ref<HTMLButtonElement | null>(null)
 
 const breathCue = computed(() => {
   if (!props.isBreathing) {
@@ -53,6 +59,12 @@ const activeInstruction = computed(() =>
     ? `${breathCue.value.title} ${breathCue.value.instruction.toLowerCase()}`
     : breathCue.value.instruction,
 )
+const announcement = computed(() => {
+  if (!props.isBreathing) return ''
+  return isBreathCue.value
+    ? activeInstruction.value
+    : `${breathCue.value.title}. ${breathCue.value.instruction}`
+})
 
 const ringSegments = computed(() =>
   props.rhythm.steps.map((step) => {
@@ -79,6 +91,11 @@ function activateCircle() {
   else if (props.breathState === 'paused') emit('resume')
   else emit('pause')
 }
+
+function startThreeBreaths() {
+  emit('startThreeBreaths')
+  void nextTick(() => orb.value?.focus({ preventScroll: true }))
+}
 </script>
 
 <template>
@@ -86,14 +103,14 @@ function activateCircle() {
     <div
       class="breath-copy grid min-h-[7.25rem] grid-rows-[1fr_auto] items-end px-4 pt-4 text-center"
       :class="{ 'breath-copy-active': isBreathCue }"
-      :aria-live="isBreathing ? 'polite' : 'off'"
-      aria-atomic="true"
     >
       <h2 tabindex="-1">{{ isBreathCue ? activeInstruction : breathCue.title }}</h2>
       <p v-if="!isBreathCue">{{ breathCue.instruction }}</p>
     </div>
+    <p class="sr-only" role="status">{{ announcement }}</p>
     <div class="orb-area grid place-items-center pt-5">
       <button
+        ref="orb"
         type="button"
         class="breath-orb relative isolate grid aspect-square w-[clamp(156px,_43vw,_206px)] place-items-center rounded-full [container-type:inline-size]"
         :class="{
@@ -102,6 +119,7 @@ function activateCircle() {
         }"
         :style="{ '--expansion': phase?.expansion ?? 0 }"
         :aria-label="orbLabel"
+        :aria-describedby="!isBreathing ? planId : undefined"
         @click="activateCircle"
       >
         <svg class="breath-ring" viewBox="0 0 208 208" aria-hidden="true">
@@ -155,25 +173,47 @@ function activateCircle() {
         </span>
       </button>
     </div>
+    <div v-if="!isBreathing" class="px-4 pb-3 pt-3 text-center text-sm text-player-muted">
+      <div :id="planId" class="grid gap-1 font-semibold">
+        <p>
+          {{ formatDuration(plannedDuration) }} breathing{{ isGuided ? ', then grounding' : '' }}
+        </p>
+        <p v-if="prep" class="text-xs">{{ formatDuration(prep) }} to get ready</p>
+      </div>
+      <div class="mt-1 flex flex-wrap items-center justify-center gap-x-2">
+        <button type="button" class="flow-link px-3 font-semibold" @click="startThreeBreaths">
+          Three breaths
+        </button>
+        <button
+          v-if="isGuided"
+          type="button"
+          class="flow-link px-3 font-semibold"
+          @click="emit('skipToGrounding')"
+        >
+          Skip to grounding
+        </button>
+      </div>
+    </div>
     <div
-      v-if="isBreathing"
+      v-else
       class="player-actions m-[21px_16px_20px] flex flex-wrap items-center justify-center gap-2"
     >
-      <button
-        v-if="breathState === 'paused'"
-        type="button"
-        class="primary-button"
-        @click="emit('resume')"
-      >
-        <AppIcon name="play" :size="18" />Resume
-      </button>
-      <button v-else type="button" class="primary-button" @click="emit('pause')">
-        <AppIcon name="pause" :size="18" />Pause
+      <button type="button" class="primary-button" @click="activateCircle">
+        <AppIcon :name="breathState === 'paused' ? 'play' : 'pause'" :size="18" />
+        {{ breathState === 'paused' ? 'Resume' : 'Pause' }}
       </button>
       <button type="button" class="on-dark-button" @click="emit('stop')">Reset</button>
+      <button
+        v-if="isGuided"
+        type="button"
+        class="flow-link col-span-full px-3 text-sm font-semibold text-player-muted"
+        @click="emit('skipToGrounding')"
+      >
+        Skip to grounding
+      </button>
     </div>
   </div>
-  <div v-if="!isGuided" class="player-bottom">
+  <div v-if="isBreathing && !isGuided" class="player-bottom">
     Let the timing be a guide. Breathe at your own pace.
   </div>
 </template>
@@ -298,9 +338,6 @@ function activateCircle() {
   }
   .player-bottom {
     @apply min-h-[49px] [padding-block:0] mx-[12px] gap-[0_8px] text-[length:0.78rem];
-  }
-  .player-bottom button {
-    @apply min-h-[44px];
   }
   .player-actions {
     @apply grid w-[min(290px,_calc(100%_-_28px))] self-center grid-cols-2 m-[0_0_12px];

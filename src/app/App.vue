@@ -7,6 +7,7 @@ import { exerciseViews } from './exerciseViews'
 import type { ExerciseView } from './exerciseViews'
 import BreathingPlayer from '../features/breathing/BreathingPlayer.vue'
 import { formatTime } from '../features/breathing/breathingTiming'
+import type { BreathingMode } from '../features/breathing/breathingTiming'
 import { useBreathingSession } from '../features/breathing/useBreathingSession'
 import { useMotionPreference } from '../features/breathing/useMotionPreference'
 import GroundingPlayer from '../features/grounding/GroundingPlayer.vue'
@@ -43,10 +44,6 @@ const isGuided = computed(() => view.value === 'reset')
 const isBreathing = computed(() => stage.value === 'breathe')
 const isGrounding = computed(() => stage.value === 'ground')
 const isDistraction = computed(() => stage.value === 'focus')
-const isGroundingComplete = computed(
-  () => stage.value === 'done' && (isGuided.value || view.value === 'ground'),
-)
-const showGuidedStages = computed(() => isGuided.value && stage.value !== 'done')
 const motionEnabled = useMotionPreference(preferences)
 
 const audio = useBackgroundAudio(preferences)
@@ -60,7 +57,13 @@ const breath = useBreathingSession(
   voice.stopVoice,
   audio.readBreathingElapsed,
 )
-const { state: breathState, phase, rhythm, remaining } = breath
+const { state: breathState, phase, rhythm, plannedDuration, remaining } = breath
+const isGuidedBreathing = computed(
+  () => isGuided.value && breath.plan.value?.mode !== 'three-breaths',
+)
+const isGroundingComplete = computed(
+  () => stage.value === 'done' && (isGuidedBreathing.value || view.value === 'ground'),
+)
 
 watch(
   [breathState, breath.plan],
@@ -91,15 +94,14 @@ function selectView(id: ExerciseView) {
   }
 }
 
-function startBreathing() {
+function startBreathing(mode: BreathingMode = 'standard') {
   stage.value = 'breathe'
   if (preferences.soundEnabled && !playing.value) void audio.playSound(preferences.sound)
-  breath.start()
-  focusExercise()
+  breath.start(mode)
 }
 
 function finishBreathing() {
-  if (isGuided.value) startGrounding()
+  if (isGuidedBreathing.value) startGrounding()
   else finishExercise()
 }
 
@@ -179,34 +181,23 @@ function previewVoice() {
                 <span>{{ current.label }}</span>
               </div>
               <nav
-                v-if="showGuidedStages"
+                v-if="isGuided && isGrounding"
                 class="flex items-center gap-3 whitespace-nowrap text-xs text-player-muted max-[395px]:gap-2 max-[395px]:[&_i]:hidden"
                 :aria-label="`${current.label} stages`"
               >
-                <span class="flow-position" :aria-current="isGrounding ? undefined : 'step'">
-                  <i aria-hidden="true"></i> Breathing
-                </span>
-                <span v-if="isGrounding" class="flow-position" aria-current="step">
+                <span class="flow-position"><i aria-hidden="true"></i> Breathing</span>
+                <span class="flow-position" aria-current="step">
                   <i aria-hidden="true"></i> Grounding
                 </span>
-                <button
-                  v-else
-                  type="button"
-                  class="flow-position flow-link"
-                  :aria-label="isBreathing ? 'Skip to grounding' : undefined"
-                  :title="isBreathing ? 'Skip to grounding' : undefined"
-                  @click="startGrounding"
-                >
-                  <i aria-hidden="true"></i> Grounding
-                </button>
               </nav>
             </div>
             <div class="flex shrink-0 items-center gap-1">
               <span
                 v-if="isBreathing && preferences.countdown"
                 class="session-timer inline-flex items-center max-[340px]:[&>svg]:hidden"
-                aria-label="Time remaining"
+                role="timer"
               >
+                <span class="sr-only">Time remaining:</span>
                 <AppIcon name="timer" :size="16" /> {{ formatTime(remaining) }}
               </span>
               <div class="relative">
@@ -244,16 +235,20 @@ function previewVoice() {
           <BreathingPlayer
             v-if="stage === 'ready' || isBreathing"
             :is-breathing="isBreathing"
-            :is-guided="isGuided"
+            :is-guided="isGuidedBreathing"
             :breath-state="breathState"
             :phase="phase"
             :rhythm="rhythm"
             :motion-enabled="motionEnabled"
             :countdown="preferences.countdown"
+            :planned-duration="plannedDuration"
+            :prep="preferences.prep"
             @start="startBreathing"
+            @start-three-breaths="startBreathing('three-breaths')"
             @pause="breath.pause"
             @resume="breath.resume"
             @stop="returnToStart"
+            @skip-to-grounding="startGrounding"
           />
           <GroundingPlayer
             v-else-if="isGrounding"
@@ -287,10 +282,10 @@ function previewVoice() {
                 Back to start
               </button>
               <button
-                v-if="view === 'breathe'"
+                v-if="!isGroundingComplete"
                 class="on-dark-button"
                 type="button"
-                @click="selectView('ground')"
+                @click="isGuided ? startGrounding() : selectView('ground')"
               >
                 Try grounding
               </button>

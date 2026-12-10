@@ -4,6 +4,7 @@ import {
   getPaceRhythm,
   getPhase,
   getRhythm,
+  getSessionPlan,
   roundSessionDuration,
 } from '../src/features/breathing/breathingTiming.ts'
 import {
@@ -12,6 +13,18 @@ import {
 } from '../src/features/settings/sessionPreferences.ts'
 
 const plan = { prep: 3, ...getRhythm({ inhale: 4, exhale: 6 }) }
+
+test('three breaths use three whole cycles of the selected pace and keep the standard duration', () => {
+  const preferences = normalizePreferences({ pace: 'box', prep: 5, duration: 60 })
+  const quick = getSessionPlan(preferences, 'three-breaths')
+
+  assert.equal(quick.prep, 5)
+  assert.equal(quick.total, 53)
+  assert.equal(getPhase(quick.total - 0.01, quick).cycle, 2)
+  assert.equal(getPhase(quick.total - 0.01, quick).name, 'rest')
+  assert.equal(getSessionPlan(preferences).total, 69)
+  assert.equal(preferences.duration, 60)
+})
 
 test('the countdown and circle agree at breathing phase boundaries', () => {
   assert.deepEqual(getPhase(0, plan), {
@@ -96,8 +109,8 @@ test('all paces run the selected steps in order and skip omitted holds', () => {
 
 test('saved preferences keep legacy motion choices and reject invalid timing', () => {
   assert.deepEqual(normalizePreferences(null), defaultPreferences)
-  assert.equal(normalizePreferences({}).motion, 'on')
-  assert.equal(normalizePreferences({ motion: 'unknown' }).motion, 'on')
+  assert.equal(normalizePreferences({}).motion, 'system')
+  assert.equal(normalizePreferences({ motion: 'unknown' }).motion, 'system')
   assert.equal(normalizePreferences({ motion: 'system' }).motion, 'system')
   assert.equal(normalizePreferences({ motion: 'off' }).motion, 'off')
   assert.equal(normalizePreferences({ motion: true }).motion, 'system')
@@ -141,7 +154,7 @@ test('saved sound keeps the selected track and the enabled state independently',
     return { sound, soundEnabled }
   }
 
-  assert.deepEqual(soundSettings({}), { sound: 'breath-tape', soundEnabled: true })
+  assert.deepEqual(soundSettings({}), { sound: 'breath-tape', soundEnabled: false })
   assert.deepEqual(soundSettings({ sound: 'off' }), { sound: 'breath-tape', soundEnabled: false })
   assert.deepEqual(soundSettings({ sound: 'rain' }), { sound: 'rain', soundEnabled: true })
   assert.deepEqual(soundSettings({ sound: 'breath-lofi', soundEnabled: false }), {
